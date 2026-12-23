@@ -50,6 +50,8 @@
 
 #include "iasecc.h"
 
+#include "iasecc-cie.h"
+
 #define IASECC_CARD_DEFAULT_FLAGS ( 0			\
 		| SC_ALGORITHM_ONBOARD_KEY_GEN		\
 		| SC_ALGORITHM_RSA_PAD_ISO9796		\
@@ -107,6 +109,36 @@ static const struct sc_atr_table iasecc_known_atrs[] = {
 		.atrmask = "FF:FF:FF:FF:FF:FF:FF:FF:00:00:FF:C0:FF:FF:FF:FF:FF:FF:FF:FF",
 		.name = "IAS/ECC CPxCL",
 		.type = SC_CARD_TYPE_IASECC_CPXCL,
+	},
+	{
+		"3b:8f:80:01:80:31:80:65:b0:00:00:00:00:00:00:00:00:00:00:00",
+		"ff:ff:ff:ff:ff:ff:ff:ff:ff:00:00:00:00:00:00:00:00:00:00:00",
+		"Italian CIE 3.0 (Gemalto)", SC_CARD_TYPE_IASECC_CIE, 0, NULL
+	},
+	{
+		"3b:8f:80:01:80:31:80:65:49:54:00:00:00:00:00:00:00:00:00:00",
+		"ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:00:00:00:00:00:00:00:00:00:00",
+		"Italian CIE 3.0 (NXP/ITJ4)", SC_CARD_TYPE_IASECC_CIE, 0, NULL
+	},
+	{
+		"3b:8f:80:01:80:66:47:50:00:b8:00:00:00:00:00:00:00:00:00:00",
+		"ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:00:00:00:00:00:00:00:00:00:00",
+		"Italian CIE 3.0 (STM)", SC_CARD_TYPE_IASECC_CIE, 0, NULL
+	},
+	{
+		"3b:8d:80:01:80:66:47:50:00:b8:00:7f:00:00:00:00:00:00",
+		"ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:ff:00:00:00:00:00:00",
+		"Italian CIE 3.0 (STM2)", SC_CARD_TYPE_IASECC_CIE, 0, NULL
+	},
+	{
+		"3b:80:80:01:01",
+		"ff:ff:ff:ff:ff",
+		"Italian CIE 3.0 (STM3)", SC_CARD_TYPE_IASECC_CIE, 0, NULL
+	},
+	{
+		"3b:8d:80:01:80:73:c0:21:c0:00:00:00:00:00:00:00:00:00",
+		"ff:ff:ff:ff:ff:ff:ff:ff:ff:00:00:00:00:00:00:00:00:00",
+		"Italian CIE 3.0 (NXP Contactless)", SC_CARD_TYPE_IASECC_CIE, 0, NULL
 	},
 	{ NULL, NULL, NULL, 0, 0, NULL }
 };
@@ -361,6 +393,8 @@ iasecc_match_card(struct sc_card *card)
 		sc_log(ctx, "card not matched");
 		return 0;
 	}
+	if (card->type == SC_CARD_TYPE_IASECC_CIE)
+		return iasecc_cie_match_card(card);
 
 	sc_log(ctx, "'%s' card matched", iasecc_known_atrs[i].name);
 	return 1;
@@ -630,6 +664,12 @@ iasecc_init(struct sc_card *card)
 	void *old_drv_data = card->drv_data;
 
 	LOG_FUNC_CALLED(ctx);
+
+	if (card->type == SC_CARD_TYPE_IASECC_CIE) {
+		iasecc_cie_bind_ops(card->ops);
+		return iasecc_cie_init(card);
+	}
+
 	private_data = (struct iasecc_private_data *) calloc(1, sizeof(struct iasecc_private_data));
 	if (private_data == NULL)
 		LOG_FUNC_RETURN(ctx, SC_ERROR_OUT_OF_MEMORY);
